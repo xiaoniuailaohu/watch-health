@@ -18,6 +18,9 @@ targets:
       - path: AppEntry/iOSAppMain.swift
       - path: Sources/iOSApp
       - path: Sources/HealthKitAdapter
+      - path: Sources/AppIntents
+      - path: Sources/Persistence
+      - path: Resources/PrivacyInfo.xcprivacy
     dependencies:
       - package: WatchHealthPackage
         product: HealthEngine
@@ -39,6 +42,9 @@ targets:
       - path: AppEntry/WatchAppMain.swift
       - path: Sources/WatchApp
       - path: Sources/HealthKitAdapter
+      - path: Sources/AppIntents
+      - path: Sources/Persistence
+      - path: Resources/PrivacyInfo.xcprivacy
     dependencies:
       - package: WatchHealthPackage
         product: HealthEngine
