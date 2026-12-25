@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>苹果原生风格手机端交互原型</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .apple-font {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", sans-serif;
+    }
+    .apple-num {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .phone-frame {
+      background: linear-gradient(155deg, #4b5058 0%, #1c1e22 50%, #2f343c 100%);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.25), inset 0 1px 1.5px rgba(255, 255, 255, 0.28);
+    }
+    /* 苹果原生浅色外观（遵循苹果健康默认风格） */
+    .ios-light {
+      --ios-bg: #F2F2F7;
+      --ios-card: #FFFFFF;
+      --ios-text: #000000;
+      --ios-sub: #6E6E73;
+      --ios-sep: rgba(60, 60, 67, 0.12);
+      --ios-tab-bg: rgba(249, 249, 251, 0.88);
+      --ios-blue: #007AFF;
+      --ios-green: #34C759;
+      --ios-red: #FF2D55;
+      --ios-orange: #FF9500;
+      --ios-purple: #5856D6;
+      --ios-soft-blue: rgba(0, 122, 255, 0.1);
+      --ios-soft-green: rgba(52, 199, 89, 0.14);
+      --ios-soft-red: rgba(255, 45, 85, 0.12);
+      --ios-soft-orange: rgba(255, 149, 0, 0.14);
+    }
+    /* 苹果原生深色外观 */
+    .ios-dark {
+      --ios-bg: #000000;
+      --ios-card: #1C1C1E;
+      --ios-text: #FFFFFF;
+      --ios-sub: #98989D;
+      --ios-sep: rgba(84, 84, 88, 0.45);
+      --ios-tab-bg: rgba(28, 28, 30, 0.88);
+      --ios-blue: #0A84FF;
+      --ios-green: #30D158;
+      --ios-red: #FF375F;
+      --ios-orange: #FF9F0A;
+      --ios-purple: #5E5CE6;
+      --ios-soft-blue: rgba(10, 132, 255, 0.18);
+      --ios-soft-green: rgba(48, 209, 88, 0.18);
+      --ios-soft-red: rgba(255, 55, 95, 0.18);
+      --ios-soft-orange: rgba(255, 159, 10, 0.18);
+    }
+    .ios-screen {
+      background: var(--ios-bg);
+      color: var(--ios-text);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .ios-card {
+      background: var(--ios-card);
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: background-color 0.25s ease;
+    }
+    .ios-tabbar {
+      background: var(--ios-tab-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 0.5px solid var(--ios-sep);
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2.5 min-w-0">
+    <!-- 顶部单一控制栏：模块切换 + 外观模式（默认跟随系统，支持手动预览浅色/深色） -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap" role="tablist" aria-label="手机端视图切换">
+        <button data-tab="overview" class="phone-tab px-2.5 py-1 rounded-full font-medium transition cursor-pointer">摘要</button>
+        <button data-tab="trends" class="phone-tab px-2.5 py-1 rounded-full font-medium transition cursor-pointer">趋势</button>
+        <button data-tab="habits" class="phone-tab px-2.5 py-1 rounded-full font-medium transition cursor-pointer">习惯</button>
+        <button data-tab="env" class="phone-tab px-2.5 py-1 rounded-full font-medium transition cursor-pointer">环境</button>
+      </div>
+      <div class="flex items-center gap-1 whitespace-nowrap">
+        <span class="text-[var(--muted-foreground)]">系统外观:</span>
+        <button data-theme="light" class="theme-btn px-2 py-1 rounded-full border transition cursor-pointer">浅色</button>
+        <button data-theme="dark" class="theme-btn px-2 py-1 rounded-full border transition cursor-pointer">深色</button>
+        <button data-range="7" class="range-btn px-2 py-1 rounded-full border transition cursor-pointer ml-1">7天</button>
+        <button data-range="30" class="range-btn px-2 py-1 rounded-full border transition cursor-pointer">30天</button>
+      </div>
+    </div>
+
+    <!-- 主体：苹果手机模型 + 右侧实时习惯模拟 -->
+    <div class="flex flex-col sm:flex-row items-center sm:items-stretch justify-center gap-4 px-1">
+      <!-- 苹果手机机身 -->
+      <div class="phone-frame relative w-[248px] h-[390px] rounded-[40px] p-[9px] shrink-0 select-none apple-font">
+        <div id="iosScreen" class="ios-screen ios-light relative w-full h-full rounded-[32px] overflow-hidden flex flex-col justify-between">
+          <!-- 顶部状态栏 + 灵动岛 -->
+          <div class="flex items-center justify-between px-4 pt-2.5 pb-1 text-xs leading-none">
+            <span class="apple-num font-semibold">09:41</span>
+            <div class="w-16 h-4 rounded-full bg-black"></div>
+            <span class="apple-num font-semibold" style="color: var(--ios-green);">88%</span>
+          </div>
+
+          <!-- 苹果大标题栏 -->
+          <div class="flex items-baseline justify-between px-3.5 pb-1.5">
+            <h2 id="iosLargeTitle" class="text-lg font-bold tracking-tight leading-none">摘要</h2>
+            <span id="iosDateSub" class="text-xs font-medium" style="color: var(--ios-sub);">12月25日</span>
+          </div>
+
+          <!-- 页面内容区 -->
+          <div class="flex-1 px-3 pb-2 flex flex-col justify-between">
+            <!-- 视图 1：摘要（对齐苹果健康「摘要」页） -->
+            <div id="tab-overview" class="phone-view flex-1 flex flex-col justify-between gap-2">
+              <div class="ios-card p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold" style="color: var(--ios-green);">● 今日精力恢复</span>
+                  <span class="apple-num" style="color: var(--ios-sub);">刚刚 ›</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <div class="flex items-baseline gap-1">
+                    <span class="apple-num text-3xl font-bold leading-none">84</span>
+                    <span class="text-xs" style="color: var(--ios-sub);">分</span>
+                  </div>
+                  <div class="text-right text-xs">
+                    <span style="color: var(--ios-sub);">明日预测 </span>
+                    <strong id="ovPredict" class="apple-num font-bold" style="color: var(--ios-blue);">88 分</strong>
+                  </div>
+                </div>
+                <div id="ovAdvice" class="text-xs leading-snug" style="color: var(--ios-sub);">恢复稳健，适合中等强度训练；22:45 前入睡。</div>
+              </div>
+
+              <!-- 2x2 原生健康数据卡片 -->
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="ios-card p-2.5">
+                  <div class="font-semibold" style="color: var(--ios-red);">♥ 心肺适能</div>
+                  <div class="apple-num text-base font-bold mt-0.5">47.6 <span class="text-xs font-normal" style="color: var(--ios-sub);">偏高</span></div>
+                </div>
+                <div class="ios-card p-2.5">
+                  <div class="font-semibold" style="color: var(--ios-blue);">↘ 心率恢复</div>
+                  <div class="apple-num text-base font-bold mt-0.5">-34 <span class="text-xs font-normal" style="color: var(--ios-sub);">次/分</span></div>
+                </div>
+                <div class="ios-card p-2.5">
+                  <div class="font-semibold" style="color: var(--ios-orange);">☀ 日光时长</div>
+                  <div id="ovSun" class="apple-num text-base font-bold mt-0.5">42 <span class="text-xs font-normal" style="color: var(--ios-sub);">分钟</span></div>
+                </div>
+                <div class="ios-card p-2.5">
+                  <div class="font-semibold" style="color: var(--ios-purple);">♪ 环境音量</div>
+                  <div id="ovNoise" class="apple-num text-base font-bold mt-0.5">58 <span class="text-xs font-normal" style="color: var(--ios-sub);">分贝</span></div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl px-3 py-2 text-xs leading-snug" style="background: var(--ios-soft-blue); color: var(--ios-blue);">
+                <span id="ovInsight">今日习惯与日照达标，预计明早恢复度保持高位。</span>
+              </div>
+            </div>
+
+            <!-- 视图 2：趋势关联 -->
+            <div id="tab-trends" class="phone-view hidden flex-1 flex flex-col justify-between gap-2">
+              <div class="ios-card p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold">恢复度与负荷趋势</span>
+                  <span id="trendRangeLabel" class="font-medium" style="color: var(--ios-blue);">近7天</span>
+                </div>
+                <svg width="100%" height="94" viewBox="0 0 190 94" preserveAspectRatio="none">
+                  <line x1="0" y1="31" x2="190" y2="31" stroke="var(--ios-sep)" stroke-dasharray="3 3" />
+                  <line x1="0" y1="62" x2="190" y2="62" stroke="var(--ios-sep)" stroke-dasharray="3 3" />
+                  <polyline id="lineRecovery" fill="none" stroke="var(--ios-green)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="6,36 36,24 66,42 96,28 126,52 156,26 184,22" />
+                  <polyline id="lineLoad" fill="none" stroke="var(--ios-orange)" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round" points="6,68 36,46 66,30 96,62 126,20 156,58 184,48" />
+                </svg>
+                <div class="flex justify-between text-xs apple-num" style="color: var(--ios-sub);">
+                  <span style="color: var(--ios-green);">● 恢复均值 <strong id="avgRec">81</strong></span>
+                  <span style="color: var(--ios-orange);">● 负荷均值 <strong id="avgLoad">52</strong></span>
+                </div>
+              </div>
+
+              <div class="ios-card divide-y text-xs" style="border-color: var(--ios-sep);">
+                <div class="p-2.5">
+                  <div class="font-semibold" style="color: var(--ios-green);">睡眠与恢复关联</div>
+                  <div id="corr1" class="mt-0.5 leading-snug" style="color: var(--ios-sub);">晚于 23:30 入睡时，次日心率变异性平均下降 18%。</div>
+                </div>
+                <div class="p-2.5" style="border-top: 0.5px solid var(--ios-sep);">
+                  <div class="font-semibold" style="color: var(--ios-blue);">心肺恢复效率</div>
+                  <div class="mt-0.5 leading-snug" style="color: var(--ios-sub);">有氧区间满 30 分钟，运动后心率回落快 6 次/分。</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 视图 3：习惯归因（苹果分组列表风格） -->
+            <div id="tab-habits" class="phone-view hidden flex-1 flex flex-col justify-between gap-2">
+              <div class="ios-card text-xs overflow-hidden">
+                <div class="px-3 py-2 flex items-center justify-between">
+                  <div>
+                    <div class="font-medium">23点前入睡</div>
+                    <div style="color: var(--ios-sub);">近30天记录 19 次</div>
+                  </div>
+                  <span class="apple-num font-bold" style="color: var(--ios-green);">+9 分</span>
+                </div>
+                <div class="px-3 py-2 flex items-center justify-between" style="border-top: 0.5px solid var(--ios-sep);">
+                  <div>
+                    <div class="font-medium">运动后拉伸放松</div>
+                    <div style="color: var(--ios-sub);">近30天记录 14 次</div>
+                  </div>
+                  <span class="apple-num font-bold" style="color: var(--ios-green);">+6 分</span>
+                </div>
+                <div class="px-3 py-2 flex items-center justify-between" style="border-top: 0.5px solid var(--ios-sep);">
+                  <div>
+                    <div class="font-medium">16点后摄入咖啡</div>
+                    <div style="color: var(--ios-sub);">深睡平均少 28 分钟</div>
+                  </div>
+                  <span class="apple-num font-bold" style="color: var(--ios-orange);">-7 分</span>
+                </div>
+                <div class="px-3 py-2 flex items-center justify-between" style="border-top: 0.5px solid var(--ios-sep);">
+                  <div>
+                    <div class="font-medium">晚间饮酒</div>
+                    <div style="color: var(--ios-sub);">静息心率升 6 次/分</div>
+                  </div>
+                  <span class="apple-num font-bold" style="color: var(--ios-red);">-14 分</span>
+                </div>
+              </div>
+
+              <div id="habitSummary" class="rounded-2xl px-3 py-2 text-xs leading-snug" style="background: var(--ios-soft-green); color: var(--ios-green);">
+                右侧勾选今日行为，实时预估明日恢复分。
+              </div>
+            </div>
+
+            <!-- 视图 4：环境融合 -->
+            <div id="tab-env" class="phone-view hidden flex-1 flex flex-col justify-between gap-2 text-xs">
+              <div class="ios-card p-2.5 space-y-0.5">
+                <div class="flex justify-between">
+                  <span class="font-semibold" style="color: var(--ios-orange);">☀ 户外日光照射</span>
+                  <span id="envSunVal" class="apple-num font-semibold">42 分钟</span>
+                </div>
+                <div id="envSunNote" class="leading-snug" style="color: var(--ios-sub);">已达标，有助稳定昼夜节律与夜间入睡。</div>
+              </div>
+              <div class="ios-card p-2.5 space-y-0.5">
+                <div class="flex justify-between">
+                  <span class="font-semibold" style="color: var(--ios-purple);">♪ 环境音量暴露</span>
+                  <span id="envNoiseVal" class="apple-num font-semibold">58 分贝</span>
+                </div>
+                <div id="envNoiseNote" class="leading-snug" style="color: var(--ios-sub);">处于安静舒适区间，未增加额外压力。</div>
+              </div>
+              <div class="ios-card p-2.5 space-y-0.5">
+                <div class="flex justify-between">
+                  <span class="font-semibold" style="color: var(--ios-blue);">🌡 温湿度心率校正</span>
+                  <span class="apple-num font-semibold">28℃ 偏闷</span>
+                </div>
+                <div class="leading-snug" style="color: var(--ios-sub);">高温跑步心率自然偏高，系统已自动校正负荷。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 苹果原生毛玻璃底部标签栏 -->
+          <div class="ios-tabbar grid grid-cols-4 px-2 py-1.5 text-center text-xs">
+            <button data-tab="overview" class="phone-nav py-0.5 rounded-lg cursor-pointer font-medium">摘要</button>
+            <button data-tab="trends" class="phone-nav py-0.5 rounded-lg cursor-pointer font-medium">趋势</button>
+            <button data-tab="habits" class="phone-nav py-0.5 rounded-lg cursor-pointer font-medium">习惯</button>
+            <button data-tab="env" class="phone-nav py-0.5 rounded-lg cursor-pointer font-medium">环境</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：实时习惯联动与苹果风格说明 -->
+      <div class="w-full sm:w-80 flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-3.5 text-xs">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+            <span class="font-semibold text-sm text-[var(--foreground)]">手机端原生规范与联动</span>
+            <span id="deltaBadge" class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">预测 88分</span>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="font-medium text-[var(--foreground)]">勾选今日行为与环境（实时联动预览）：</div>
+            <label class="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 cursor-pointer">
+              <span>睡前拉伸放松（+6分）</span>
+              <input id="chkStretch" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 cursor-pointer">
+              <span>户外日照满 40 分钟（+4分）</span>
+              <input id="chkSun" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 cursor-pointer">
+              <span>晚间饮酒（-14分）</span>
+              <input id="chkAlcohol" type="checkbox" class="accent-[var(--error)] cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 cursor-pointer">
+              <span>长期暴露高噪音（82分贝）</span>
+              <input id="chkNoise" type="checkbox" class="accent-[var(--warning)] cursor-pointer" />
+            </label>
+          </div>
+
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-2.5 space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">苹果原生视觉要点</div>
+            <div class="text-[var(--muted-foreground)] leading-relaxed">
+              完全遵循系统外观（点顶部「浅色 / 深色」即时切换）：浅色为经典分组灰底 + 纯白无框卡片，深色为纯黑底 + 深灰卡片，统一使用系统健康语义色与毛玻璃底栏。
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between text-[var(--muted-foreground)]">
+          <span>实际开发时将自动跟随手机系统设置</span>
+          <span class="text-[var(--success)]">已对齐规范</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const state = {
+      tab: 'overview',
+      range: '7',
+      theme: prefersDark ? 'dark' : 'light',
+      stretch: true,
+      sun: true,
+      alcohol: false,
+      noise: false
+    };
+    const titles = { overview: '摘要', trends: '趋势', habits: '习惯', env: '环境' };
+    const el = (id) => document.getElementById(id);
+
+    function render() {
+      el('iosScreen').classList.toggle('ios-dark', state.theme === 'dark');
+      el('iosScreen').classList.toggle('ios-light', state.theme === 'light');
+      el('iosLargeTitle').textContent = titles[state.tab];
+
+      document.querySelectorAll('.phone-tab').forEach((b) => {
+        const active = b.dataset.tab === state.tab;
+        b.className = active
+          ? 'phone-tab px-2.5 py-1 rounded-full font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'phone-tab px-2.5 py-1 rounded-full font-medium transition cursor-pointer bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]';
+      });
+      document.querySelectorAll('.phone-nav').forEach((b) => {
+        const active = b.dataset.tab === state.tab;
+        b.style.color = active ? 'var(--ios-blue)' : 'var(--ios-sub)';
+      });
+      document.querySelectorAll('.theme-btn').forEach((b) => {
+        const active = b.dataset.theme === state.theme;
+        b.className = active
+          ? 'theme-btn px-2 py-1 rounded-full border cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'theme-btn px-2 py-1 rounded-full border cursor-pointer bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]';
+      });
+      document.querySelectorAll('.range-btn').forEach((b) => {
+        const active = b.dataset.range === state.range;
+        b.className = active
+          ? 'range-btn px-2 py-1 rounded-full border cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] ml-1'
+          : 'range-btn px-2 py-1 rounded-full border cursor-pointer bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] ml-1';
+      });
+
+      document.querySelectorAll('.phone-view').forEach((v) => v.classList.add('hidden'));
+      el(`tab-${state.tab}`).classList.remove('hidden');
+
+      let predict = 78;
+      if (state.stretch) predict += 6;
+      if (state.sun) predict += 4;
+      if (state.alcohol) predict -= 14;
+      if (state.noise) predict -= 6;
+      predict = Math.max(25, Math.min(98, predict));
+
+      el('ovPredict').textContent = `${predict} 分`;
+      el('deltaBadge').textContent = `预测 ${predict}分`;
+      if (predict >= 75) {
+        el('ovPredict').style.color = 'var(--ios-green)';
+        el('ovInsight').textContent = '今日习惯与日照达标，预计明早恢复度保持高位。';
+      } else if (predict >= 60) {
+        el('ovPredict').style.color = 'var(--ios-orange)';
+        el('ovInsight').textContent = '受部分环境或作息影响，建议今晚提前半小时休息。';
+      } else {
+        el('ovPredict').style.color = 'var(--ios-red)';
+        el('ovInsight').textContent = '饮酒叠加高噪音将明显压低心率变异性，明日取消高强度训练。';
+      }
+
+      el('ovSun').innerHTML = `${state.sun ? 42 : 11} <span class="text-xs font-normal" style="color: var(--ios-sub);">分钟</span>`;
+      el('envSunVal').textContent = state.sun ? '42 分钟' : '11 分钟';
+      el('envSunNote').textContent = state.sun ? '已达标，有助稳定昼夜节律与夜间入睡。' : '日照不足，下午易犯困，建议午后户外散步 15 分钟。';
+
+      el('ovNoise').innerHTML = `${state.noise ? 82 : 58} <span class="text-xs font-normal" style="color: var(--ios-sub);">分贝</span>`;
+      el('envNoiseVal').textContent = state.noise ? '82 分贝（偏高）' : '58 分贝';
+      el('envNoiseNote').textContent = state.noise ? '高噪音暴露已超 90 分钟，隐性抬高压力，建议佩戴降噪耳机。' : '处于安静舒适区间，未增加额外压力。';
+
+      const notes = [];
+      if (state.stretch) notes.push('拉伸 +6分');
+      if (state.sun) notes.push('日照 +4分');
+      if (state.alcohol) notes.push('饮酒 -14分');
+      if (state.noise) notes.push('高噪音 -6分');
+      el('habitSummary').textContent = notes.length
+        ? `已勾选：${notes.join('、')}，预估明日恢复度 ${predict} 分。`
+        : `未勾选额外项，按基线预估明日恢复度 ${predict} 分。`;
+
+      if (state.range === '7') {
+        el('trendRangeLabel').textContent = '近7天';
+        el('lineRecovery').setAttribute('points', '6,36 36,24 66,42 96,28 126,52 156,26 184,22');
+        el('lineLoad').setAttribute('points', '6,68 36,46 66,30 96,62 126,20 156,58 184,48');
+        el('avgRec').textContent = '81'; el('avgLoad').textContent = '52';
+        el('corr1').textContent = '晚于 23:30 入睡时，次日心率变异性平均下降 18%。';
+      } else {
+        el('trendRangeLabel').textContent = '近30天';
+        el('lineRecovery').setAttribute('points', '6,48 36,42 66,34 96,38 126,28 156,24 184,18');
+        el('lineLoad').setAttribute('points', '6,62 36,54 66,44 96,48 126,38 156,42 184,36');
+        el('avgRec').textContent = '84'; el('avgLoad').textContent = '56';
+        el('corr1').textContent = '近30天体能底子增强，静息心率较上月下降 2.4 次/分。';
+      }
+    }
+
+    document.querySelectorAll('.phone-tab, .phone-nav').forEach((b) => b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); }));
+    document.querySelectorAll('.theme-btn').forEach((b) => b.addEventListener('click', () => { state.theme = b.dataset.theme; render(); }));
+    document.querySelectorAll('.range-btn').forEach((b) => b.addEventListener('click', () => { state.range = b.dataset.range; render(); }));
+    el('chkStretch').addEventListener('change', (e) => { state.stretch = e.target.checked; render(); });
+    el('chkSun').addEventListener('change', (e) => { state.sun = e.target.checked; render(); });
+    el('chkAlcohol').addEventListener('change', (e) => { state.alcohol = e.target.checked; render(); });
+    el('chkNoise').addEventListener('change', (e) => { state.noise = e.target.checked; render(); });
+
+    render();
+  </script>
+</body>
+</html>

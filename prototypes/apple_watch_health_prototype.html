@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>苹果原生风格手表端交互原型</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .apple-font {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", sans-serif;
+    }
+    .apple-num {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes haptic-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-3px) rotate(-0.5deg); }
+      40% { transform: translateX(3px) rotate(0.5deg); }
+      60% { transform: translateX(-2px) rotate(-0.3deg); }
+      80% { transform: translateX(2px) rotate(0.3deg); }
+    }
+    .watch-shake { animation: haptic-shake 0.36s ease-in-out 2; }
+    .watch-case {
+      background: linear-gradient(155deg, #4b5058 0%, #1d1f23 48%, #2e3239 100%);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28), inset 0 1px 1.5px rgba(255, 255, 255, 0.32);
+    }
+    .watch-glass {
+      background: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .ring-transition {
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2.5 min-w-0">
+    <!-- 顶部紧凑控制栏 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap" role="tablist" aria-label="手表视图切换">
+        <button data-view="face" class="view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer">表盘/叠放</button>
+        <button data-view="energy" class="view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer">状态总览</button>
+        <button data-view="stress" class="view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer">日内压力</button>
+        <button data-view="load" class="view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer">运动负荷</button>
+        <button data-view="sleep" class="view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer">睡眠预警</button>
+        <button data-view="advice" class="view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer">行动建议</button>
+      </div>
+      <div class="flex items-center gap-1 whitespace-nowrap">
+        <button data-preset="peak" class="preset-btn px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">状态饱满</button>
+        <button data-preset="busy" class="preset-btn px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">晨跑高压</button>
+        <button data-preset="alert" class="preset-btn px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--error)] transition cursor-pointer">异常预警</button>
+      </div>
+    </div>
+
+    <!-- 主体 -->
+    <div class="flex flex-col sm:flex-row items-center sm:items-stretch justify-center gap-5 px-1">
+      <!-- 苹果手表机身 -->
+      <div class="relative flex items-center justify-center shrink-0 select-none apple-font">
+        <div id="watchBody" class="watch-case relative w-[238px] h-[290px] rounded-[50px] p-[11px] flex items-center justify-center">
+          <!-- 数码表冠 -->
+          <button id="crownBtn" title="按下表冠返回表盘" class="absolute -right-[9px] top-[58px] w-[10px] h-[44px] rounded-r-lg bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-400 border border-zinc-700 cursor-pointer hover:brightness-110 transition" aria-label="表冠"></button>
+          <!-- 侧边按钮 -->
+          <button id="sideBtn" title="侧边按钮切换下一屏" class="absolute -right-[7px] top-[120px] w-[7px] h-[54px] rounded-r bg-zinc-700 border border-zinc-800 cursor-pointer hover:bg-zinc-600 transition" aria-label="侧边按钮"></button>
+
+          <!-- 手表屏幕：按苹果新一代氛围渐变着色 -->
+          <div id="watchScreen" class="relative w-full h-full rounded-[40px] overflow-hidden flex flex-col justify-between p-3.5 text-white transition-all duration-500" style="background: radial-gradient(circle at 50% 0%, #0d3b26 0%, #05160e 52%, #000000 100%);">
+            <!-- 顶栏：左侧模块标题 + 右侧系统时间 -->
+            <div class="flex items-center justify-between text-xs leading-none">
+              <span id="screenTitle" class="font-semibold tracking-tight" style="color: #30D158;">状态总览</span>
+              <span class="apple-num font-semibold text-white/85">09:41</span>
+            </div>
+
+            <!-- 视图 1：模块化表盘 + 智能叠放 -->
+            <div id="view-face" class="watch-view hidden flex-1 flex flex-col justify-between pt-1.5">
+              <div id="faceClockMode" class="flex-1 flex flex-col justify-between py-0.5">
+                <div class="flex items-baseline justify-between px-0.5">
+                  <span class="text-xs font-medium" style="color: #FF375F;">周五 25</span>
+                  <span class="apple-num text-4xl font-bold tracking-tight text-white leading-none">09:41</span>
+                </div>
+                <!-- 模块化大组件 -->
+                <button id="complicationBtn" class="watch-glass w-full rounded-[20px] px-3 py-2 flex items-center justify-between transition hover:bg-white/15 cursor-pointer">
+                  <div class="flex items-center gap-2.5">
+                    <svg width="38" height="38" viewBox="0 0 40 40" class="shrink-0">
+                      <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4.5" />
+                      <circle id="faceRing" cx="20" cy="20" r="15" fill="none" stroke="#30D158" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="15" transform="rotate(-90 20 20)" class="ring-transition" />
+                      <text id="faceScoreText" x="20" y="24" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">84</text>
+                    </svg>
+                    <div class="text-left">
+                      <div class="text-xs font-semibold text-white">今日精力</div>
+                      <div id="faceSubText" class="text-xs font-medium" style="color: #30D158;">剩余 62%</div>
+                    </div>
+                  </div>
+                  <span class="text-xs text-white/50">›</span>
+                </button>
+                <!-- 底部三个圆形小组件 + 上滑提示 -->
+                <button id="toggleStackBtn" class="w-full py-1.5 rounded-full watch-glass text-xs text-white/85 hover:bg-white/20 transition cursor-pointer">上滑进入智能叠放</button>
+              </div>
+
+              <!-- 苹果原生叠层磨砂卡片 -->
+              <div id="smartStackMode" class="hidden flex-1 flex flex-col justify-between pt-1">
+                <div class="relative">
+                  <div class="mx-2 h-2 rounded-t-xl bg-white/10"></div>
+                  <div class="watch-glass rounded-[22px] p-3 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-semibold text-white">健康洞察</span>
+                      <span id="stackBadge" class="px-2 py-0.5 rounded-full text-xs font-semibold">绿灯</span>
+                    </div>
+                    <div id="stackAdvice" class="text-xs text-white/90 leading-snug">恢复良好，可安排中强度训练</div>
+                    <div class="flex justify-between text-xs text-white/60 pt-1 border-t border-white/10">
+                      <span>建议入睡</span>
+                      <span id="stackBedtime" class="apple-num font-semibold" style="color: #64D2FF;">22:45</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="stackOpenBtn" class="py-1.5 rounded-full font-medium text-xs cursor-pointer" style="background: rgba(48,209,88,0.24); color: #30D158;">查看详情</button>
+                  <button id="closeStackBtn" class="py-1.5 rounded-full watch-glass text-xs text-white/85 cursor-pointer">返回表盘</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 视图 2：状态总览 -->
+            <div id="view-energy" class="watch-view flex-1 flex flex-col justify-between pt-1">
+              <div class="flex items-center justify-between gap-2">
+                <svg width="82" height="82" viewBox="0 0 84 84" class="shrink-0">
+                  <circle cx="42" cy="42" r="33" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8" />
+                  <circle id="energyRing" cx="42" cy="42" r="33" fill="none" stroke="#30D158" stroke-width="8" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="33" transform="rotate(-90 42 42)" class="ring-transition" />
+                  <text id="energyScore" x="42" y="40" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="700">84</text>
+                  <text x="42" y="56" text-anchor="middle" fill="rgba(255,255,255,0.65)" font-size="12">恢复分</text>
+                </svg>
+                <div class="flex-1 min-w-0 space-y-1 text-xs">
+                  <div class="flex justify-between"><span class="text-white/60">睡眠</span><span id="metricSleep" class="apple-num font-semibold">7时42分</span></div>
+                  <div class="flex justify-between"><span class="text-white/60">变异</span><span id="metricHrv" class="apple-num font-semibold" style="color: #64D2FF;">68毫秒</span></div>
+                  <div class="flex justify-between"><span class="text-white/60">静息</span><span id="metricRhr" class="apple-num font-semibold" style="color: #FF375F;">54次</span></div>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="text-white/65">剩余精力</span>
+                  <span id="batteryPct" class="apple-num font-bold" style="color: #30D158;">62%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+                  <div id="batteryBar" class="h-full rounded-full transition-all duration-300" style="width: 62%; background: #30D158;"></div>
+                </div>
+                <button id="anomalyPill" class="w-full text-left px-2.5 py-1 rounded-full watch-glass text-xs truncate cursor-pointer">✓ 夜间四项基线正常</button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="goStressBtn" class="py-1.5 rounded-full text-xs font-medium cursor-pointer" style="background: rgba(100,210,255,0.2); color: #64D2FF;">日内压力</button>
+                <button id="goAdviceBtn" class="py-1.5 rounded-full text-xs font-medium cursor-pointer" style="background: rgba(48,209,88,0.22); color: #30D158;">行动建议</button>
+              </div>
+            </div>
+
+            <!-- 视图 3：日内压力 -->
+            <div id="view-stress" class="watch-view hidden flex-1 flex flex-col justify-between pt-1">
+              <div class="flex items-baseline justify-between">
+                <div class="flex items-baseline gap-1.5">
+                  <span id="stressScore" class="apple-num text-3xl font-bold leading-none">58</span>
+                  <span id="stressLevel" class="text-xs font-medium" style="color: #FF9F0A;">中等偏高</span>
+                </div>
+                <span class="text-xs text-white/55">08-20时</span>
+              </div>
+
+              <div class="watch-glass rounded-[20px] p-2.5">
+                <svg width="100%" height="64" viewBox="0 0 180 64" preserveAspectRatio="none">
+                  <line x1="0" y1="32" x2="180" y2="32" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3 3" />
+                  <polyline id="stressLine" fill="none" stroke="#64D2FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="5,48 35,22 65,38 95,42 125,14 155,28 175,34" />
+                  <circle id="stressPeakDot" cx="125" cy="14" r="4" fill="#FF375F" />
+                </svg>
+                <div class="flex justify-between text-xs text-white/55 apple-num mt-0.5">
+                  <span>08时</span><span>14时</span><span>20时</span>
+                </div>
+              </div>
+
+              <div id="stressCause" class="text-xs text-white/80 truncate">峰值 14:00 · 久坐高压掉电快</div>
+              <button id="stressToLoadBtn" class="w-full py-1.5 rounded-full text-xs font-medium cursor-pointer" style="background: rgba(255,159,10,0.22); color: #FF9F0A;">查看运动负荷 ›</button>
+            </div>
+
+            <!-- 视图 4：运动负荷 -->
+            <div id="view-load" class="watch-view hidden flex-1 flex flex-col justify-between pt-1">
+              <div class="flex items-baseline justify-between">
+                <div>
+                  <div class="text-xs text-white/60">今日累积负荷</div>
+                  <div class="flex items-baseline gap-1">
+                    <span id="loadScore" class="apple-num text-3xl font-bold leading-none">48</span>
+                    <span class="text-xs text-white/50">/ 100</span>
+                  </div>
+                </div>
+                <span id="loadBadge" class="px-2 py-0.5 rounded-full text-xs font-semibold">适中</span>
+              </div>
+
+              <div class="watch-glass rounded-[20px] p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span id="workoutName" class="font-semibold">户外跑步</span>
+                  <span class="text-white/55">自动同步</span>
+                </div>
+                <div class="flex justify-between text-xs text-white/80 apple-num">
+                  <span id="workoutMeta">32分钟 · 310千卡</span>
+                  <span id="workoutCost" style="color: #FF375F;">-22%</span>
+                </div>
+                <div class="flex h-2 w-full rounded-full overflow-hidden gap-0.5">
+                  <div id="barZ1" style="background: #64D2FF; width: 10%"></div>
+                  <div id="barZ2" style="background: #30D158; width: 25%"></div>
+                  <div id="barZ3" style="background: #FFD60A; width: 40%"></div>
+                  <div id="barZ4" style="background: #FF9F0A; width: 20%"></div>
+                  <div id="barZ5" style="background: #FF375F; width: 5%"></div>
+                </div>
+              </div>
+
+              <button id="loadToSleepBtn" class="w-full py-1.5 rounded-full text-xs font-medium cursor-pointer" style="background: rgba(94,92,230,0.3); color: #BF5AF2;">查看睡眠与预警 ›</button>
+            </div>
+
+            <!-- 视图 5：睡眠债务与预警（苹果睡眠官方靛紫色系） -->
+            <div id="view-sleep" class="watch-view hidden flex-1 flex flex-col justify-between pt-1">
+              <div class="watch-glass rounded-[18px] p-2 space-y-1 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-white/65">7天睡眠债务</span>
+                  <span id="sleepDebtVal" class="apple-num font-semibold" style="color: #FF9F0A;">欠 35 分钟</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-white/65">今晚建议入睡</span>
+                  <span id="bedtimeVal" class="apple-num font-semibold" style="color: #64D2FF;">22:45</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <div class="watch-glass rounded-[14px] px-2.5 py-1.5">
+                  <div class="text-white/55">腕温</div>
+                  <div id="mTemp" class="apple-num font-semibold">+0.1℃</div>
+                </div>
+                <div class="watch-glass rounded-[14px] px-2.5 py-1.5">
+                  <div class="text-white/55">呼吸率</div>
+                  <div id="mResp" class="apple-num font-semibold">14.2次</div>
+                </div>
+                <div class="watch-glass rounded-[14px] px-2.5 py-1.5">
+                  <div class="text-white/55">血氧</div>
+                  <div id="mSpo2" class="apple-num font-semibold">98%</div>
+                </div>
+                <div class="watch-glass rounded-[14px] px-2.5 py-1.5">
+                  <div class="text-white/55">静息</div>
+                  <div id="mRhr" class="apple-num font-semibold">54次</div>
+                </div>
+              </div>
+
+              <button id="sleepToAdviceBtn" class="w-full py-1.5 rounded-full text-xs font-medium cursor-pointer" style="background: rgba(48,209,88,0.22); color: #30D158;">查看行动建议 ›</button>
+            </div>
+
+            <!-- 视图 6：行动建议 -->
+            <div id="view-advice" class="watch-view hidden flex-1 flex flex-col justify-between pt-1">
+              <div class="watch-glass rounded-[20px] p-2.5 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-white/60">今日结论</span>
+                  <span id="adviceTag" class="px-2 py-0.5 rounded-full text-xs font-semibold">绿灯</span>
+                </div>
+                <div id="adviceHeadline" class="text-xs font-semibold text-white leading-snug">上午已完成有氧，下午轻度拉伸即可</div>
+              </div>
+
+              <div class="space-y-1.5 text-xs text-white/85">
+                <div id="adviceReason" class="leading-tight">• 归因：昨晚心率变异性高于基线，体征正常</div>
+                <div id="adviceNext" class="leading-tight">• 作息：22:45 入睡补齐本周缺口</div>
+              </div>
+
+              <button id="backEnergyBtn" class="w-full py-1.5 rounded-full watch-glass text-xs font-medium cursor-pointer">返回状态总览</button>
+            </div>
+
+            <!-- 苹果风格系统警告浮层 -->
+            <div id="alertOverlay" class="hidden absolute inset-x-2.5 top-9 z-20 rounded-[22px] p-3 text-white shadow-xl" style="background: rgba(255, 55, 95, 0.94); backdrop-filter: blur(10px);">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>体征异常预警</span>
+                <button id="dismissAlertBtn" class="px-2 py-0.5 rounded-full bg-black/25 text-xs cursor-pointer">好</button>
+              </div>
+              <div class="text-xs mt-1 text-white/95 leading-snug">腕温、呼吸率与静息心率同步偏高，建议今日彻底休整。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：苹果手表设计规范要点 -->
+      <div class="w-full sm:w-72 flex flex-col justify-between gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-3.5 text-xs">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+            <span class="font-semibold text-sm text-[var(--foreground)]">苹果手表视觉升级点</span>
+            <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">原生质感</span>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-2.5 space-y-1">
+            <div id="uxTitle" class="font-semibold text-[var(--foreground)]">状态总览</div>
+            <p id="uxDesc" class="text-[var(--muted-foreground)] leading-relaxed">遵循苹果新一代全屏氛围渐变、无生硬边框的半透明磨砂胶囊卡片、圆润数字与原生健康配色。</p>
+          </div>
+          <div class="space-y-1 text-[var(--muted-foreground)]">
+            <div>• <strong>氛围色联动</strong>：不同模块自动匹配绿/蓝/橙/紫渐变背景</div>
+            <div>• <strong>大圆角磨砂</strong>：卡片圆角贴合手表屏幕物理曲率</div>
+            <div>• <strong>胶囊按钮</strong>：符合手指抬腕点按热区习惯</div>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between text-[var(--muted-foreground)]">
+          <span>点表冠回表盘 · 侧边键翻页</span>
+          <span class="text-[var(--success)]">已对齐规范</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const views = ['face', 'energy', 'stress', 'load', 'sleep', 'advice'];
+    const bgGradients = {
+      face: 'radial-gradient(circle at 50% 0%, #141821 0%, #000000 75%)',
+      energy: 'radial-gradient(circle at 50% 0%, #0d3b26 0%, #05160e 52%, #000000 100%)',
+      stress: 'radial-gradient(circle at 50% 0%, #0a2f49 0%, #041320 55%, #000000 100%)',
+      load: 'radial-gradient(circle at 50% 0%, #442806 0%, #1a0f02 55%, #000000 100%)',
+      sleep: 'radial-gradient(circle at 50% 0%, #261f5c 0%, #0f0c26 55%, #000000 100%)',
+      advice: 'radial-gradient(circle at 50% 0%, #0d3b26 0%, #05160e 55%, #000000 100%)'
+    };
+    const titleColors = { face: '#FFFFFF', energy: '#30D158', stress: '#64D2FF', load: '#FF9F0A', sleep: '#BF5AF2', advice: '#30D158' };
+
+    const state = {
+      view: 'energy', stackOpen: false, score: 84, battery: 62, load: 48, hrv: 68, rhr: 54, sleep: '7时42分',
+      sleepDebt: '欠 35 分钟', bedtime: '22:45', anomalyText: '✓ 夜间四项基线正常', anomalyColor: '#30D158',
+      temp: '+0.1℃', tempWarn: false, resp: '14.2次', respWarn: false, spo2: '98%', spo2Warn: false, rhrWarn: false,
+      stressScore: 58, stressLevel: '中等偏高', stressColor: '#FF9F0A',
+      stressPoints: '5,48 35,22 65,38 95,42 125,14 155,28 175,34', stressPeak: [125, 14], stressCause: '峰值 14:00 · 久坐高压掉电快',
+      workoutName: '户外跑步', workoutMeta: '32分钟 · 310千卡', workoutCost: '-22%', zones: [10, 25, 40, 20, 5],
+      adviceTag: '绿灯', adviceBg: 'rgba(48,209,88,0.24)', adviceColor: '#30D158',
+      stackAdvice: '恢复良好，下午可轻度力量或拉伸',
+      adviceHeadline: '上午已完成有氧，下午轻度拉伸即可',
+      adviceReason: '• 归因：昨晚心率变异性高于基线，体征正常',
+      adviceNext: '• 作息：22:45 入睡补齐本周缺口',
+      isAlert: false
+    };
+
+    const viewMeta = {
+      face: { title: '表盘与叠放', desc: '采用苹果模块化表盘与叠层磨砂卡片设计，抬腕即可一眼扫读状态与建议。' },
+      energy: { title: '状态总览', desc: '经典健身圆环搭配柔和生态绿氛围渐变，去掉生硬线条，信息层次更通透。' },
+      stress: { title: '日内压力', desc: '天蓝色渐变背景搭配圆润折线与红点峰值标示，直观定位全天掉电时刻。' },
+      load: { title: '运动负荷', desc: '琥珀暖橙氛围光对应运动消耗，自动同步系统体能训练并拆解五档心率区间。' },
+      sleep: { title: '睡眠预警', desc: '对齐苹果官方「睡眠」靛紫色系，上方看债务与入睡窗口，下方四格看夜间基线。' },
+      advice: { title: '行动建议', desc: '氛围光随红/黄/绿灯结论动态变化，三行极简文案直接给出行动指南。' }
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function render() {
+      document.querySelectorAll('.view-tab').forEach((btn) => {
+        const active = btn.dataset.view === state.view;
+        btn.className = active
+          ? 'view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'view-tab px-2 py-1 rounded-full font-medium transition cursor-pointer bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)]';
+      });
+      document.querySelectorAll('.watch-view').forEach((v) => v.classList.add('hidden'));
+      el(`view-${state.view}`).classList.remove('hidden');
+      el('faceClockMode').classList.toggle('hidden', state.stackOpen);
+      el('smartStackMode').classList.toggle('hidden', !state.stackOpen);
+
+      // 氛围渐变
+      let bg = bgGradients[state.view];
+      if (state.isAlert && (state.view === 'advice' || state.view === 'energy')) {
+        bg = 'radial-gradient(circle at 50% 0%, #4e101f 0%, #1d050b 55%, #000000 100%)';
+      }
+      el('watchScreen').style.background = bg;
+      el('screenTitle').textContent = viewMeta[state.view].title;
+      el('screenTitle').style.color = state.isAlert && state.view === 'advice' ? '#FF375F' : titleColors[state.view];
+      el('uxTitle').textContent = viewMeta[state.view].title;
+      el('uxDesc').textContent = viewMeta[state.view].desc;
+
+      const col = state.battery >= 60 ? '#30D158' : state.battery >= 35 ? '#FF9F0A' : '#FF375F';
+      el('faceRing').style.strokeDashoffset = 94.2 * (1 - state.score / 100);
+      el('faceRing').style.stroke = col;
+      el('faceScoreText').textContent = state.score;
+      el('faceSubText').textContent = `剩余 ${state.battery}%`;
+      el('faceSubText').style.color = col;
+
+      el('stackBadge').textContent = state.adviceTag;
+      el('stackBadge').style.background = state.adviceBg;
+      el('stackBadge').style.color = state.adviceColor;
+      el('stackAdvice').textContent = state.stackAdvice;
+      el('stackBedtime').textContent = state.bedtime;
+
+      el('energyRing').style.strokeDashoffset = 207.3 * (1 - state.score / 100);
+      el('energyRing').style.stroke = col;
+      el('energyScore').textContent = state.score;
+      el('metricSleep').textContent = state.sleep;
+      el('metricHrv').textContent = `${state.hrv}毫秒`;
+      el('metricRhr').textContent = `${state.rhr}次`;
+      el('batteryPct').textContent = `${state.battery}%`;
+      el('batteryPct').style.color = col;
+      el('batteryBar').style.width = `${state.battery}%`;
+      el('batteryBar').style.background = col;
+      el('anomalyPill').textContent = state.anomalyText;
+      el('anomalyPill').style.color = state.anomalyColor;
+
+      el('stressScore').textContent = state.stressScore;
+      el('stressLevel').textContent = state.stressLevel;
+      el('stressLevel').style.color = state.stressColor;
+      el('stressLine').setAttribute('points', state.stressPoints);
+      el('stressPeakDot').setAttribute('cx', state.stressPeak[0]);
+      el('stressPeakDot').setAttribute('cy', state.stressPeak[1]);
+      el('stressCause').textContent = state.stressCause;
+
+      el('loadScore').textContent = state.load;
+      const loadBg = state.load === 0 ? 'rgba(255,255,255,0.14)' : state.load < 40 ? 'rgba(48,209,88,0.22)' : state.load < 75 ? 'rgba(255,159,10,0.24)' : 'rgba(255,55,95,0.26)';
+      const loadCol = state.load === 0 ? '#ffffff' : state.load < 40 ? '#30D158' : state.load < 75 ? '#FF9F0A' : '#FF375F';
+      el('loadBadge').textContent = state.load === 0 ? '未运动' : state.load < 40 ? '轻松' : state.load < 75 ? '适中' : '偏高';
+      el('loadBadge').style.background = loadBg;
+      el('loadBadge').style.color = loadCol;
+      el('workoutName').textContent = state.workoutName;
+      el('workoutMeta').textContent = state.workoutMeta;
+      el('workoutCost').textContent = state.workoutCost;
+      for (let i = 0; i < 5; i++) el(`barZ${i + 1}`).style.width = `${state.zones[i]}%`;
+
+      el('sleepDebtVal').textContent = state.sleepDebt;
+      el('bedtimeVal').textContent = state.bedtime;
+      el('mTemp').textContent = state.temp; el('mTemp').style.color = state.tempWarn ? '#FF375F' : '#30D158';
+      el('mResp').textContent = state.resp; el('mResp').style.color = state.respWarn ? '#FF375F' : '#30D158';
+      el('mSpo2').textContent = state.spo2; el('mSpo2').style.color = state.spo2Warn ? '#FF9F0A' : '#30D158';
+      el('mRhr').textContent = `${state.rhr}次`; el('mRhr').style.color = state.rhrWarn ? '#FF375F' : '#30D158';
+
+      el('adviceTag').textContent = state.adviceTag;
+      el('adviceTag').style.background = state.adviceBg;
+      el('adviceTag').style.color = state.adviceColor;
+      el('adviceHeadline').textContent = state.adviceHeadline;
+      el('adviceReason').textContent = state.adviceReason;
+      el('adviceNext').textContent = state.adviceNext;
+    }
+
+    function setView(v) {
+      state.view = v;
+      if (v !== 'face') state.stackOpen = false;
+      el('alertOverlay').classList.add('hidden');
+      render();
+    }
+
+    document.querySelectorAll('.view-tab').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+    el('complicationBtn').addEventListener('click', () => setView('energy'));
+    el('toggleStackBtn').addEventListener('click', () => { state.stackOpen = true; render(); });
+    el('closeStackBtn').addEventListener('click', () => { state.stackOpen = false; render(); });
+    el('stackOpenBtn').addEventListener('click', () => setView('advice'));
+    el('anomalyPill').addEventListener('click', () => setView('sleep'));
+    el('goStressBtn').addEventListener('click', () => setView('stress'));
+    el('goAdviceBtn').addEventListener('click', () => setView('advice'));
+    el('stressToLoadBtn').addEventListener('click', () => setView('load'));
+    el('loadToSleepBtn').addEventListener('click', () => setView('sleep'));
+    el('sleepToAdviceBtn').addEventListener('click', () => setView('advice'));
+    el('backEnergyBtn').addEventListener('click', () => setView('energy'));
+    el('crownBtn').addEventListener('click', () => setView(state.view === 'face' ? 'energy' : 'face'));
+    el('sideBtn').addEventListener('click', () => setView(views[(views.indexOf(state.view) + 1) % views.length]));
+    el('dismissAlertBtn').addEventListener('click', () => el('alertOverlay').classList.add('hidden'));
+
+    document.querySelectorAll('.preset-btn').forEach((b) => b.addEventListener('click', () => {
+      const p = b.dataset.preset;
+      if (p === 'peak') {
+        Object.assign(state, {
+          isAlert: false, score: 89, battery: 89, load: 0, hrv: 75, rhr: 52, sleep: '8时02分',
+          sleepDebt: '无缺口', bedtime: '23:00', anomalyText: '✓ 夜间四项基线正常', anomalyColor: '#30D158',
+          temp: '+0.0℃', tempWarn: false, resp: '13.8次', respWarn: false, spo2: '99%', spo2Warn: false, rhrWarn: false,
+          stressScore: 24, stressLevel: '轻松平稳', stressColor: '#30D158',
+          stressPoints: '5,52 35,48 65,45 95,49 125,44 155,47 175,50', stressPeak: [125, 44], stressCause: '全天平稳 · 神经恢复极佳',
+          workoutName: '今日未运动', workoutMeta: '等待系统同步', workoutCost: '0%', zones: [20, 20, 20, 20, 20],
+          adviceTag: '绿灯', adviceBg: 'rgba(48,209,88,0.24)', adviceColor: '#30D158',
+          stackAdvice: '精力饱满，适合安排高强度训练', adviceHeadline: '体能储备充足，今天适合突破强度',
+          adviceReason: '• 归因：无睡眠债务且四项体征全部达标', adviceNext: '• 作息：保持 23:00 入睡即可'
+        });
+        setView('energy');
+      } else if (p === 'busy') {
+        Object.assign(state, {
+          isAlert: false, score: 82, battery: 48, load: 54, hrv: 64, rhr: 55, sleep: '7时10分',
+          sleepDebt: '欠 45 分钟', bedtime: '22:35', anomalyText: '✓ 夜间四项基线正常', anomalyColor: '#30D158',
+          temp: '+0.1℃', tempWarn: false, resp: '14.5次', respWarn: false, spo2: '98%', spo2Warn: false, rhrWarn: false,
+          stressScore: 68, stressLevel: '偏高', stressColor: '#FF9F0A',
+          stressPoints: '5,44 35,18 65,36 95,40 125,10 155,26 175,32', stressPeak: [125, 10], stressCause: '峰值 14:00 · 久坐开会叠加晨跑',
+          workoutName: '户外跑步', workoutMeta: '38分钟 · 360千卡', workoutCost: '-26%', zones: [8, 22, 42, 22, 6],
+          adviceTag: '黄灯', adviceBg: 'rgba(255,159,10,0.24)', adviceColor: '#FF9F0A',
+          stackAdvice: '下午压力偏高，晚间不再加练', adviceHeadline: '晨跑与工作双重消耗，今晚拉伸放松',
+          adviceReason: '• 归因：14点压力冲高且本周欠睡 45 分钟', adviceNext: '• 作息：建议 22:35 入睡补齐缺口'
+        });
+        setView('stress');
+      } else {
+        Object.assign(state, {
+          isAlert: true, score: 38, battery: 26, load: 78, hrv: 34, rhr: 66, sleep: '5时20分',
+          sleepDebt: '欠 2时10分', bedtime: '21:50', anomalyText: '⚠ 3项夜间体征偏离基线', anomalyColor: '#FF375F',
+          temp: '+0.8℃', tempWarn: true, resp: '17.6次', respWarn: true, spo2: '95%', spo2Warn: true, rhrWarn: true,
+          stressScore: 84, stressLevel: '持续高压', stressColor: '#FF375F',
+          stressPoints: '5,26 35,18 65,16 95,14 125,10 155,12 175,14', stressPeak: [125, 10], stressCause: '全天持续高压 · 身体处于应激状态',
+          workoutName: '高强度间歇', workoutMeta: '45分钟 · 520千卡', workoutCost: '-46%', zones: [5, 10, 20, 35, 30],
+          adviceTag: '红灯', adviceBg: 'rgba(255,55,95,0.26)', adviceColor: '#FF375F',
+          stackAdvice: '多项体征异常，今日禁止剧烈运动', adviceHeadline: '疑似过劳或感冒前兆，今日彻底休整',
+          adviceReason: '• 归因：腕温 +0.8℃、呼吸率与静息同步偏高', adviceNext: '• 作息：多喝温水，21:50 前上床休息'
+        });
+        setView('sleep');
+        const w = el('watchBody'); w.classList.remove('watch-shake'); void w.offsetWidth; w.classList.add('watch-shake');
+        el('alertOverlay').classList.remove('hidden');
+      }
+    }));
+
+    render();
+  </script>
+</body>
+</html>
