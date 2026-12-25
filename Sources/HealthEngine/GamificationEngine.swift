@@ -8,10 +8,12 @@ public enum PetMood: String, Equatable, Sendable {
     case resting = "盖被求休"
 }
 
-/// 元气宠物实时状态（由恢复度、剩余精力与异常状态驱动）
+/// 元气宠物「噗噗豚」实时状态（极简水豚 + 头顶精力叶片动态变色）
 public struct VitalityPetState: Equatable, Sendable {
+    public let name: String
     public let mood: PetMood
     public let emoji: String
+    public let leafColorName: String
     public let level: Int
     public let energyPercent: Int
     public let dialogue: String
@@ -60,44 +62,52 @@ public enum GamificationEngine {
 
         if isAnomalyAlert {
             return VitalityPetState(
+                name: "噗噗豚",
                 mood: .resting,
                 emoji: "🛌",
+                leafColorName: "耷拉浅粉",
                 level: level,
                 energyPercent: remainingEnergy,
-                dialogue: "主人，我的警报灯都在闪啦！今天一起盖好被子彻底躺平吧。",
-                unlockedExpression: "裹被发呆"
+                dialogue: "噗噗豚已瘫成糯米团子啦！体征提示需要休整，今天一起盖好毛巾彻底躺平吧。",
+                unlockedExpression: "糯米团瘫平"
             )
         }
 
         if remainingEnergy >= 70 && recoveryScore >= 75 {
             return VitalityPetState(
+                name: "噗噗豚",
                 mood: .energetic,
-                emoji: "✨",
+                emoji: "♨️",
+                leafColorName: "翠绿",
                 level: level,
                 energyPercent: remainingEnergy,
-                dialogue: "能量条拉满！今天状态超神，要不要一起去刷个新配速？",
-                unlockedExpression: "原地起飞"
+                dialogue: "头顶精力叶片绿油油！温泉泡满电冒爱心，今天状态超神，去刷个新配速吧～",
+                unlockedExpression: "泡温泉冒爱心"
             )
         }
 
         if remainingEnergy >= 40 {
             return VitalityPetState(
+                name: "噗噗豚",
                 mood: .calm,
-                emoji: "🌿",
+                emoji: "🍊",
+                leafColorName: "青绿",
                 level: level,
                 energyPercent: remainingEnergy,
-                dialogue: "节奏稳稳的很安心，记得喝口水、站起来伸个懒腰哦。",
-                unlockedExpression: "悠闲摇摆"
+                dialogue: "头顶一颗小橘子，情绪稳稳的，记得喝口水、站起来伸个懒腰哦。",
+                unlockedExpression: "稳稳顶橘子"
             )
         }
 
         return VitalityPetState(
+            name: "噗噗豚",
             mood: .sleepy,
             emoji: "🌙",
+            leafColorName: "微黄卷边",
             level: level,
             energyPercent: remainingEnergy,
-            dialogue: "电量只剩一点点啦……再熬下去我就要原地关机打呼噜了。",
-            unlockedExpression: "揉眼打哈欠"
+            dialogue: "精力叶片快卷边啦……再熬下去噗噗豚就要原地瘫平打呼噜了。",
+            unlockedExpression: "困倦打哈欠"
         )
     }
 

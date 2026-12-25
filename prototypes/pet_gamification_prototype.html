@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>噗噗豚 · 精力管理交互试玩原型</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .apple-font { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif; }
+    .apple-num { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", sans-serif; font-variant-numeric: tabular-nums; }
+    @keyframes pupu-bounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-7px) scale(1.06, 0.96); }
+      65% { transform: translateY(1px) scale(0.97, 1.04); }
+    }
+    .pupu-jump { animation: pupu-bounce 0.52s ease-in-out; }
+    @keyframes float-up {
+      0%, 100% { transform: translateY(0); opacity: 0.9; }
+      50% { transform: translateY(-4px); opacity: 1; }
+    }
+    .float-slow { animation: float-up 2.4s infinite ease-in-out; }
+    .watch-case {
+      background: linear-gradient(155deg, #4b5058 0%, #1d1f23 48%, #2e3239 100%);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28), inset 0 1px 1.5px rgba(255, 255, 255, 0.28);
+    }
+    .watch-glass {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 apple-font">
+  <div class="py-1.5 space-y-2.5 min-w-0">
+    <!-- 顶部状态切换条 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">噗噗豚（极简水豚）· 精力叶片实时变色试玩</span>
+      <div class="flex items-center gap-1.5 whitespace-nowrap">
+        <button data-mode="energetic" class="mode-btn px-2.5 py-1 rounded-full border transition cursor-pointer">满电泡温泉</button>
+        <button data-mode="calm" class="mode-btn px-2.5 py-1 rounded-full border transition cursor-pointer">平稳顶橘子</button>
+        <button data-mode="burnout" class="mode-btn px-2.5 py-1 rounded-full border transition cursor-pointer">高压劝喝茶</button>
+        <button data-mode="resting" class="mode-btn px-2.5 py-1 rounded-full border transition cursor-pointer">低电瘫平</button>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center sm:items-stretch justify-center gap-5 px-1">
+      <!-- 左侧：手表端噗噗豚互动屏 -->
+      <div class="watch-case relative w-[238px] h-[290px] rounded-[50px] p-[11px] shrink-0 select-none">
+        <div id="petScreen" class="relative w-full h-full rounded-[40px] overflow-hidden flex flex-col justify-between p-3.5 text-white transition-all duration-500" style="background: radial-gradient(circle at 50% 0%, #0d3b26 0%, #05160e 55%, #000000 100%);">
+          <div class="flex items-center justify-between text-xs leading-none">
+            <span id="petTitle" class="font-semibold" style="color: #30D158;">噗噗豚</span>
+            <span id="leafStatus" class="apple-num text-white/80">叶片：翠绿</span>
+          </div>
+
+          <!-- 可戳一戳的噗噗豚矢量形象卡片 -->
+          <button id="pokePetBtn" class="watch-glass rounded-[22px] py-2 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-white/15 transition">
+            <div id="pupuWrap" class="w-28 h-20 flex items-center justify-center">
+              <svg id="pupuSvg" viewBox="0 0 140 96" width="112" height="78" aria-label="噗噗豚卡通形象">
+                <!-- 温泉水波（仅满电显示） -->
+                <g id="propOnsen">
+                  <ellipse cx="70" cy="80" rx="52" ry="12" fill="rgba(100,210,255,0.28)" />
+                  <path d="M32 82 Q50 77 70 82 T108 82" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round" />
+                  <text x="108" y="34" font-size="14" class="float-slow">💗</text>
+                  <text x="20" y="42" font-size="12" class="float-slow">♨️</text>
+                </g>
+
+                <!-- 噗噗豚圆润身体 -->
+                <g id="pupuBody">
+                  <!-- 小耳朵 -->
+                  <ellipse cx="44" cy="34" rx="7" ry="9" fill="#9E7353" />
+                  <ellipse cx="96" cy="34" rx="7" ry="9" fill="#9E7353" />
+                  <!-- 身体/头部一体糯米团轮廓 -->
+                  <rect id="bodyShape" x="28" y="32" width="84" height="52" rx="26" fill="#B88B68" />
+                  <!-- 浅色肚皮/脸颊高光 -->
+                  <ellipse cx="70" cy="64" rx="28" ry="15" fill="#D2AA89" opacity="0.55" />
+                  <!-- 腮红 -->
+                  <ellipse cx="46" cy="56" rx="5.5" ry="3.2" fill="#FF7A90" opacity="0.55" />
+                  <ellipse cx="94" cy="56" rx="5.5" ry="3.2" fill="#FF7A90" opacity="0.55" />
+                  <!-- 眼睛：根据形态切换 -->
+                  <g id="eyesHappy">
+                    <path d="M48 50 Q53 45 58 50" fill="none" stroke="#2D1E15" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M82 50 Q87 45 92 50" fill="none" stroke="#2D1E15" stroke-width="2.6" stroke-linecap="round" />
+                  </g>
+                  <g id="eyesCalm" class="hidden">
+                    <line x1="48" y1="50" x2="58" y2="50" stroke="#2D1E15" stroke-width="2.6" stroke-linecap="round" />
+                    <line x1="82" y1="50" x2="92" y2="50" stroke="#2D1E15" stroke-width="2.6" stroke-linecap="round" />
+                  </g>
+                  <!-- 标志性呆萌大鼻子与Y字嘴 -->
+                  <ellipse cx="70" cy="55" rx="9" ry="6" fill="#7D563B" />
+                  <path d="M70 61 L70 65 M65 66 Q70 69 75 66" fill="none" stroke="#2D1E15" stroke-width="2" stroke-linecap="round" />
+                </g>
+
+                <!-- 头顶精力叶片（随电量动态变色与倾角） -->
+                <g id="energyLeaf" transform="translate(70, 31)">
+                  <path d="M0 2 Q-2 -10 2 -16" fill="none" stroke="#5A8F49" stroke-width="2.2" stroke-linecap="round" />
+                  <path id="leafBlade" d="M1 -14 C12 -24, 24 -16, 16 -6 C11 -1, 3 -5, 1 -14 Z" fill="#30D158" />
+                </g>
+
+                <!-- 道具：小橘子（平稳模式） -->
+                <g id="propOrange" class="hidden">
+                  <circle cx="88" cy="27" r="8" fill="#FF9500" />
+                  <path d="M88 19 Q91 15 94 17" fill="none" stroke="#30D158" stroke-width="2" stroke-linecap="round" />
+                </g>
+
+                <!-- 道具：热饮杯（高压劝休模式） -->
+                <g id="propCoffee" class="hidden">
+                  <rect x="98" y="54" width="16" height="16" rx="4" fill="#FFFFFF" />
+                  <path d="M114 58 C119 58 119 66 114 66" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+                  <text x="100" y="50" font-size="12" class="float-slow">〰</text>
+                </g>
+
+                <!-- 道具：小毛巾/被角（低电瘫平模式） -->
+                <g id="propTowel" class="hidden">
+                  <rect x="44" y="25" width="32" height="9" rx="4" fill="#F2F2F7" opacity="0.92" />
+                  <text x="102" y="34" font-size="13" class="float-slow">💤</text>
+                </g>
+              </svg>
+            </div>
+
+            <div id="petMoodLabel" class="text-xs font-bold" style="color: #30D158;">满电泡温泉 · 冒爱心</div>
+            <div class="w-28 h-1.5 rounded-full bg-white/15 overflow-hidden">
+              <div id="petBar" class="h-full rounded-full transition-all duration-300" style="width: 88%; background: #30D158;"></div>
+            </div>
+          </button>
+
+          <!-- 噗噗豚台词 -->
+          <div id="petDialogue" class="text-xs text-white/90 leading-snug line-clamp-2">
+            头顶叶片绿油油！温泉泡满电，今天去刷个新配速吧～
+          </div>
+
+          <!-- 底部勋章进度 -->
+          <div class="watch-glass rounded-full px-2.5 py-1 flex items-center justify-between text-xs">
+            <span id="watchBadgeText" class="truncate">🏅 精力管理大师</span>
+            <span id="watchBadgeProg" class="apple-num font-bold" style="color: #30D158;">5/5</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：噗噗豚设定说明 + 成就勋章墙 -->
+      <div class="w-full sm:w-80 flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-3.5 text-xs">
+        <div id="burnoutBanner" class="hidden rounded-xl border border-[var(--error)] bg-[var(--content)] p-2.5 space-y-1">
+          <div class="flex items-center justify-between font-bold text-[var(--error)]">
+            <span>⚠ 噗噗豚劝你强制关机</span>
+            <span>连熬 4 天</span>
+          </div>
+          <div class="text-[var(--foreground)] leading-snug">
+            工作明天做不完，但心率变异性已经在举白旗了！像水豚一样淡定放空 15 分钟吧。
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-1.5">
+            <span class="font-semibold text-sm text-[var(--foreground)]">连续达标成就勋章墙</span>
+            <button id="addDayBtn" class="px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">+1 达标日</button>
+          </div>
+          <div id="badgeList" class="space-y-2"></div>
+        </div>
+
+        <div id="sharePreview" class="pt-2 border-t border-[var(--card-border)] text-[var(--muted-foreground)] leading-snug">
+          点手表里的「噗噗豚」可戳一戳触发 Q 弹动画与随机台词；点顶部按钮看叶片四色变化。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const modes = {
+      energetic: {
+        bg: 'radial-gradient(circle at 50% 0%, #0d3b26 0%, #05160e 55%, #000000 100%)',
+        color: '#30D158', leafText: '叶片：翠绿', leafColor: '#30D158', leafRot: 0,
+        mood: '满电泡温泉 · 冒爱心', pct: 88, flat: false, happyEyes: true,
+        prop: 'onsen', burnout: false,
+        dialogues: [
+          '头顶叶片绿油油！温泉泡满电，今天去刷个新配速吧～',
+          '心率变异性蹭蹭涨，主人昨晚睡得比水豚还香！',
+          '戳我干嘛，噗噗豚今天元气爆表啦！'
+        ]
+      },
+      calm: {
+        bg: 'radial-gradient(circle at 50% 0%, #0a2f49 0%, #041320 55%, #000000 100%)',
+        color: '#64D2FF', leafText: '叶片：青绿', leafColor: '#64D2FF', leafRot: 8,
+        mood: '平稳顶橘子 · 情绪稳定', pct: 60, flat: false, happyEyes: false,
+        prop: 'orange', burnout: false,
+        dialogues: [
+          '头顶一颗小橘子，情绪稳稳的，记得喝口水伸个懒腰。',
+          '节奏刚刚好，不急不躁，下午少喝一杯咖啡哦。'
+        ]
+      },
+      burnout: {
+        bg: 'radial-gradient(circle at 50% 0%, #442806 0%, #1a0f02 55%, #000000 100%)',
+        color: '#FF9F0A', leafText: '叶片：微黄', leafColor: '#FF9F0A', leafRot: 24,
+        mood: '高压劝喝茶 · 暂停内卷', pct: 34, flat: false, happyEyes: false,
+        prop: 'coffee', burnout: true,
+        dialogues: [
+          '连续高压 4 天啦！老板的饼明天再画，先喝杯热饮放空 15 分钟。',
+          '我的精力叶片都快卷边了，再不歇会儿我就帮你锁屏啦。'
+        ]
+      },
+      resting: {
+        bg: 'radial-gradient(circle at 50% 0%, #4e101f 0%, #1d050b 55%, #000000 100%)',
+        color: '#FF375F', leafText: '叶片：耷拉', leafColor: '#FF7A90', leafRot: 48,
+        mood: '糯米团瘫平 · 盖巾休整', pct: 18, flat: true, happyEyes: false,
+        prop: 'towel', burnout: false,
+        dialogues: [
+          '已瘫成一颗糯米团子……今天别硬扛，盖好毛巾彻底躺平吧。',
+          '体征提醒要休整啦，多喝温水，剧烈运动交给明天！'
+        ]
+      }
+    };
+
+    const badges = [
+      { title: '早睡达人', cur: 6, target: 7 },
+      { title: '精力管理大师', cur: 5, target: 5 },
+      { title: '阳光捕手', cur: 4, target: 5 },
+      { title: '科学训练者', cur: 3, target: 3 }
+    ];
+
+    let curMode = 'energetic';
+    let pokeIdx = 0;
+    const el = (id) => document.getElementById(id);
+
+    function render() {
+      const m = modes[curMode];
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        const active = b.dataset.mode === curMode;
+        b.className = active
+          ? 'mode-btn px-2.5 py-1 rounded-full border cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'mode-btn px-2.5 py-1 rounded-full border cursor-pointer bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]';
+      });
+
+      el('petScreen').style.background = m.bg;
+      el('petTitle').style.color = m.color;
+      el('leafStatus').textContent = m.leafText;
+      el('leafBlade').setAttribute('fill', m.leafColor);
+      el('energyLeaf').setAttribute('transform', `translate(70, ${m.flat ? 38 : 31}) rotate(${m.leafRot})`);
+
+      // 瘫平形变（糯米团压扁效果）
+      el('pupuBody').setAttribute('transform', m.flat ? 'translate(0, 14) scale(1.06, 0.78)' : 'translate(0, 0) scale(1, 1)');
+      el('eyesHappy').classList.toggle('hidden', !m.happyEyes);
+      el('eyesCalm').classList.toggle('hidden', m.happyEyes);
+
+      el('propOnsen').classList.toggle('hidden', m.prop !== 'onsen');
+      el('propOrange').classList.toggle('hidden', m.prop !== 'orange');
+      el('propCoffee').classList.toggle('hidden', m.prop !== 'coffee');
+      el('propTowel').classList.toggle('hidden', m.prop !== 'towel');
+
+      el('petMoodLabel').textContent = m.mood;
+      el('petMoodLabel').style.color = m.color;
+      el('petBar').style.width = `${m.pct}%`;
+      el('petBar').style.background = m.color;
+      el('petDialogue').textContent = m.dialogues[pokeIdx % m.dialogues.length];
+      el('burnoutBanner').classList.toggle('hidden', !m.burnout);
+
+      const list = el('badgeList');
+      list.innerHTML = '';
+      badges.forEach((b) => {
+        const done = b.cur >= b.target;
+        const pct = Math.min(100, Math.round((b.cur / b.target) * 100));
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[var(--foreground)]">${done ? '🏅 ' : ''}${b.title}</span>
+            <span class="apple-num font-bold" style="color: ${done ? 'var(--success)' : 'var(--warning)'}">${done ? '已点亮' : b.cur + '/' + b.target + ' 天'}</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background: ${done ? 'var(--success)' : 'var(--primary)'};"></div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      const firstBadge = badges[0];
+      el('watchBadgeText').textContent = firstBadge.cur >= firstBadge.target ? `🏅 ${firstBadge.title}` : `进度：${firstBadge.title}`;
+      el('watchBadgeProg').textContent = `${Math.min(firstBadge.cur, firstBadge.target)}/${firstBadge.target}`;
+    }
+
+    document.querySelectorAll('.mode-btn').forEach((b) => {
+      b.addEventListener('click', () => { curMode = b.dataset.mode; pokeIdx = 0; render(); });
+    });
+
+    el('pokePetBtn').addEventListener('click', () => {
+      pokeIdx += 1;
+      const wrap = el('pupuWrap');
+      wrap.classList.remove('pupu-jump');
+      void wrap.offsetWidth;
+      wrap.classList.add('pupu-jump');
+      render();
+    });
+
+    el('addDayBtn').addEventListener('click', () => {
+      let newly = [];
+      badges.forEach((b) => {
+        const was = b.cur >= b.target;
+        if (b.cur < b.target) b.cur += 1;
+        if (!was && b.cur >= b.target) newly.push(b.title);
+      });
+      el('sharePreview').textContent = newly.length
+        ? `🎉 噗噗豚为你欢呼！点亮「${newly.join('、')}」勋章。`
+        : '🏅 全部 4 枚成就勋章均已点亮，噗噗豚为你点赞！';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
