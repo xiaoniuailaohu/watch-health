@@ -34,7 +34,7 @@ public enum RecoveryCalculator {
         var hrvSub: Int? = nil
         if let hrv = today.hrvMs, baseline.avgHrvMs > 0 {
             let ratio = hrv / baseline.avgHrvMs
-            let score = clamp(75.0 + (ratio - 1.0) * 140.0, min: 15, max: 100)
+            let score = clamp(80.0 + (ratio - 1.0) * 140.0, min: 15, max: 100)
             hrvSub = Int(score.rounded())
             weightedSum += score * 0.45
             totalWeight += 0.45
