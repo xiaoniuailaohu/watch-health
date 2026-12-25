@@ -1,4 +1,4 @@
-name: 云端苹果环境自动测试
+name: 云端自动测试
 
 on:
   push:
@@ -8,9 +8,11 @@ on:
 
 jobs:
   swift-test:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
+    container:
+      image: swift:5.10
     steps:
       - name: 拉取代码
         uses: actions/checkout@v4
-      - name: 运行核心算法单元测试
+      - name: 运行核心算法全部单元测试
         run: swift test
